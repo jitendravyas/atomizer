@@ -617,6 +617,7 @@ Atomizer.prototype.getCss = function (config, options) {
         options.banner +
         JSS.jssToCss(jss, {
             breakPoints: breakPoints,
+            sortBySpecificity: options.sortBySpecificity,
         });
 
     // fix the comma problem in Absurd
