@@ -72,7 +72,12 @@ module.exports.buildAtomicCss = function (files, config = {}, options = {}, done
         cssOptions.helpersNamespace = options.helpersNamespace;
     }
 
-    // By default, warn users unless quite is set to true
+    // Options: Sort by specificity (#853)
+    if (options.sortBySpecificity) {
+        cssOptions.sortBySpecificity = options.sortBySpecificity;
+    }
+
+    // By default, warn users unless quiet is set to true
     if (!options.quiet) {
         warn = function (...args) {
             console.warn.apply(console, args);

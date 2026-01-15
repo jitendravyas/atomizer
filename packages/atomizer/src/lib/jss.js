@@ -123,6 +123,9 @@ JSS.jssToCss = function (jss /*:Jss*/, options /*:Options*/) {
         (options && options.tabWidth && utils.repeatString(' ', parseInt(options.tabWidth, 10))) ||
         utils.repeatString(' ', 2);
 
+    // Sort by specificity when sortBySpecificity option is set (#853)
+    const sortBySpecificity = options && options.sortBySpecificity;
+
     // flatten nested selectors
     jss = JSS.flattenSelectors({}, jss);
 
@@ -137,14 +140,14 @@ JSS.jssToCss = function (jss /*:Jss*/, options /*:Options*/) {
 
     // finally, write css
     // First write the main block
-    JSS.writeBlockToCSS(css, stylesheet.main, tab);
+    JSS.writeBlockToCSS(css, stylesheet.main, tab, '', sortBySpecificity);
     // Next write any media query blocks
     if (options && typeof options.breakPoints === 'object') {
         for (const label in options.breakPoints) {
             const block = options.breakPoints[label];
             if (block && stylesheet[block]) {
                 css.push(`${block} {`);
-                JSS.writeBlockToCSS(css, stylesheet[block], tab, tab);
+                JSS.writeBlockToCSS(css, stylesheet[block], tab, tab, sortBySpecificity);
                 css.push('}');
             }
         }
@@ -155,9 +158,46 @@ JSS.jssToCss = function (jss /*:Jss*/, options /*:Options*/) {
     return css;
 };
 
-JSS.writeBlockToCSS = function (css, block, tab, indent) {
+// Calculate CSS specificity for a selector (#853)
+// Returns [ids, classes, elements] tuple
+JSS.calculateSpecificity = function (selector) {
+    // Count IDs
+    const ids = (selector.match(/#[a-zA-Z_-][a-zA-Z0-9_-]*/g) || []).length;
+    // Count classes, attributes, and pseudo-classes (but not pseudo-elements)
+    const classes = (selector.match(/\.[a-zA-Z_-][a-zA-Z0-9_-]*|\[[^\]]+\]|:[a-zA-Z-]+(?!\()/g) || []).length;
+    // Count elements and pseudo-elements
+    const elements = (selector.match(/::[a-zA-Z-]+/g) || []).length;
+
+    return [ids, classes, elements];
+};
+
+// Compare two specificity tuples
+JSS.compareSpecificity = function (a, b) {
+    // Compare IDs first
+    if (a[0] !== b[0]) return a[0] - b[0];
+    // Then classes
+    if (a[1] !== b[1]) return a[1] - b[1];
+    // Then elements
+    return a[2] - b[2];
+};
+
+JSS.writeBlockToCSS = function (css, block, tab, indent, sortBySpecificity) {
+    if (!block) return;
+
     indent = indent || '';
-    for (const selector in block) {
+
+    let selectors = Object.keys(block);
+
+    // Sort selectors by specificity (lower specificity first) if enabled (#853)
+    if (sortBySpecificity) {
+        selectors = selectors.sort((a, b) => {
+            const specA = JSS.calculateSpecificity(a);
+            const specB = JSS.calculateSpecificity(b);
+            return JSS.compareSpecificity(specA, specB);
+        });
+    }
+
+    for (const selector of selectors) {
         css.push(`${indent + selector} {`);
         for (const prop in block[selector]) {
             css.push(`${indent + tab + prop}: ${block[selector][prop]};`);
