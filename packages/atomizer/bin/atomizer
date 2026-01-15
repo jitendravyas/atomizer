@@ -44,6 +44,7 @@ program
     .option('--strict', 'bail if missing configs such as breakpoints')
     .option('--verbose', 'show additional log info (warnings)')
     .option('--quiet', 'hide processing info')
+    .option('--config-output [file]', 'output the generated config to a file')
     .parse(process.argv);
 
 // Gather cli arguments and options

@@ -104,6 +104,19 @@ module.exports.buildAtomicCss = function (files, config = {}, options = {}, done
     // Create the CSS
     const content = atomizer.getCss(config, cssOptions);
 
+    // Output config to file if requested (#65)
+    const { configOutput } = options;
+    if (configOutput) {
+        const configContent = JSON.stringify(config, null, 2);
+        fs.mkdir(path.dirname(configOutput), { recursive: true }, function () {
+            fs.writeFile(path.resolve(configOutput), configContent, function (err) {
+                if (!err) {
+                    console.log(`Config file ${chalk.cyan(configOutput)} created.`);
+                }
+            });
+        });
+    }
+
     // Output the CSS to a file, otherwise return CSS content
     const { outfile } = options;
     if (outfile) {
