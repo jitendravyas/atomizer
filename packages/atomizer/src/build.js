@@ -57,22 +57,32 @@ module.exports.getConfig = function (configFile) {
  * @return {string} Atomic CSS if no output file is provided
  */
 module.exports.buildAtomicCss = function (files, config = {}, options = {}, done) {
+    // Merge config options with CLI options (CLI takes precedence)
+    // This implements #494: Mirror CLI arguments to config
+    const mergedOptions = {
+        rtl: options.rtl ?? config.rtl,
+        bumpMq: options.bumpMq ?? config.bumpMq,
+        namespace: options.namespace ?? config.namespace,
+        helpersNamespace: options.helpersNamespace ?? config.helpersNamespace,
+        verbose: options.verbose ?? config.verbose,
+    };
+
     const cssOptions = {
-        rtl: options.rtl,
-        bumpMQ: options.bumpMq,
+        rtl: mergedOptions.rtl,
+        bumpMQ: mergedOptions.bumpMq,
     };
 
     // Options: Namespace
-    if (typeof options.namespace !== 'undefined') {
-        cssOptions.namespace = options.namespace;
+    if (typeof mergedOptions.namespace !== 'undefined') {
+        cssOptions.namespace = mergedOptions.namespace;
     }
 
     // Options: Helpers Namespace
-    if (typeof options.helpersNamespace !== 'undefined') {
-        cssOptions.helpersNamespace = options.helpersNamespace;
+    if (typeof mergedOptions.helpersNamespace !== 'undefined') {
+        cssOptions.helpersNamespace = mergedOptions.helpersNamespace;
     }
 
-    // By default, warn users unless quite is set to true
+    // By default, warn users unless quiet is set to true
     if (!options.quiet) {
         warn = function (...args) {
             console.warn.apply(console, args);
@@ -80,7 +90,7 @@ module.exports.buildAtomicCss = function (files, config = {}, options = {}, done
     }
 
     // Instantiate Atomizer
-    const atomizer = new Atomizer({ strict: !!options.strict, verbose: !!options.verbose });
+    const atomizer = new Atomizer({ strict: !!options.strict, verbose: !!mergedOptions.verbose });
 
     // Custom rulesets
     const rulesFiles = options.rules;
